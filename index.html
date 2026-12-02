@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>갈까? 멈출까?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1c2452;
+    --ink-soft: #4d5686;
+    --sky: #e3efff;
+    --card: #ffffff;
+    --sun: #ffc83d;
+    --sun-deep: #e8a800;
+    --mint: #26b985;
+    --mint-deep: #138a60;
+    --coral: #ff6a5a;
+    --line: #c9d8f3;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: var(--sky);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 14px;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
+  .card {
+    background: var(--card);
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    padding: 14px 16px;
+  }
+  h1 { margin: 0; font-size: 26px; font-weight: 400; }
+
+  /* top bar */
+  .top { display: grid; gap: 10px; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tier {
+    background: var(--sun); border: 3px solid var(--ink); border-radius: 999px;
+    padding: 2px 14px; font-size: 18px;
+  }
+  .stat { font-size: 18px; }
+  .stat b { font-weight: 400; font-size: 26px; }
+  .bar { height: 14px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--mint); transition: width .3s; }
+  .next-tier { font-size: 14px; color: var(--ink-soft); }
+
+  /* stage */
+  .stage { text-align: center; display: grid; gap: 10px; }
+  .pot-label { font-size: 16px; color: var(--ink-soft); }
+  .pot { font-size: 64px; line-height: 1.05; }
+  .streak { font-size: 18px; }
+  .try {
+    display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;
+    background: var(--sky); border-radius: 14px; padding: 10px;
+  }
+  .try div { font-size: 16px; }
+  .try b { display: block; font-weight: 400; font-size: 30px; }
+  .chance-up { color: var(--mint-deep); }
+  .msg { min-height: 54px; font-size: 19px; display: flex; align-items: center; justify-content: center; padding: 0 6px; }
+  .msg.win { color: var(--mint-deep); }
+  .msg.lose { color: #c8392b; }
+  .msg.save { color: #8a5d00; }
+
+  .actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+  button {
+    font-family: inherit; font-size: 22px; color: var(--ink);
+    border: 3px solid var(--ink); border-radius: 16px; padding: 14px 10px;
+    cursor: pointer; background: #fff; box-shadow: 0 5px 0 var(--ink);
+    transition: transform .08s, box-shadow .08s;
+  }
+  button:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+  button:focus-visible { outline: 4px solid var(--sun-deep); outline-offset: 3px; }
+  button:disabled { opacity: .4; cursor: not-allowed; box-shadow: 0 5px 0 var(--ink); }
+  .go { background: var(--mint); font-size: 28px; }
+  .stop { background: var(--sun); }
+  .next { background: var(--sun); grid-column: 1 / -1; }
+
+  /* road ahead */
+  .road { display: flex; gap: 6px; justify-content: space-between; }
+  .road .step {
+    flex: 1; text-align: center; border: 2px solid var(--line); border-radius: 12px;
+    padding: 6px 2px; font-size: 14px; background: #f7faff;
+  }
+  .road .step.now { border: 3px solid var(--ink); background: var(--sun); }
+  .road .step b { display: block; font-weight: 400; font-size: 18px; }
+  .road-title { font-size: 15px; color: var(--ink-soft); margin-bottom: 6px; }
+
+  /* items */
+  .items { display: grid; gap: 10px; }
+  .item {
+    display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;
+    border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px;
+  }
+  .item h3 { margin: 0; font-weight: 400; font-size: 19px; }
+  .item p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+  .item .btns { display: flex; gap: 6px; }
+  .item button { font-size: 16px; padding: 8px 10px; box-shadow: 0 3px 0 var(--ink); }
+  .item button:disabled { box-shadow: 0 3px 0 var(--ink); }
+  .buy { background: var(--sun); }
+  .use { background: var(--mint); }
+  .own { font-size: 14px; color: var(--ink); }
+
+  /* result */
+  .result { text-align: center; display: grid; gap: 10px; }
+  .result .big { font-size: 56px; line-height: 1.1; }
+  .result .rtier { font-size: 30px; }
+  .hidden { display: none !important; }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-9px); } 40% { transform: translateX(9px); }
+    60% { transform: translateX(-6px); } 80% { transform: translateX(6px); }
+  }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  .shake { animation: shake .4s; }
+  .pop { animation: pop .3s; }
+  @media (prefers-reduced-motion: reduce) {
+    .shake, .pop { animation: none; }
+    .bar > i { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card top">
+    <div class="top-row">
+      <h1>갈까? 멈출까?</h1>
+      <span class="tier" id="tier">브론즈</span>
+    </div>
+    <div class="top-row">
+      <span class="stat">라운드 <b id="round">1</b> / 50</span>
+      <span class="stat">내 점수 <b id="total">0</b>점</span>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="progress"></i></div>
+    <div class="next-tier" id="nextTier"></div>
+  </div>
+
+  <div id="play" class="wrap" style="gap:12px">
+    <div class="card stage" id="stage">
+      <div class="pot-label">이번 라운드에 모은 점수</div>
+      <div class="pot" id="pot">0</div>
+      <div class="streak" id="streak">첫 도전을 시작해 보세요</div>
+      <div class="try">
+        <div>성공확률<b id="chance">95%</b></div>
+        <div>성공하면<b id="gain">+10</b></div>
+      </div>
+      <div class="msg" id="msg">간다를 누르면 도전해요. 멈춘다를 누르면 점수를 저금해요.</div>
+      <div class="actions">
+        <button class="go" id="goBtn">간다!</button>
+        <button class="stop" id="stopBtn">멈춘다</button>
+        <button class="next hidden" id="nextBtn">다음 라운드</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="road-title">앞으로 갈 길</div>
+      <div class="road" id="road"></div>
+    </div>
+
+    <div class="card items">
+      <div class="item">
+        <div>
+          <h3>점수보호권 <span class="own" id="protOwn"></span></h3>
+          <p>실패해도 이번 라운드 점수를 지켜 줘요 (자동으로 사용)</p>
+        </div>
+        <div class="btns"><button class="buy" id="buyProt">30점</button></div>
+      </div>
+      <div class="item">
+        <div>
+          <h3>확률상승권 <span class="own" id="boostOwn"></span></h3>
+          <p>다음 도전 한 번의 성공확률이 15%p 올라요</p>
+        </div>
+        <div class="btns">
+          <button class="buy" id="buyBoost">20점</button>
+          <button class="use" id="useBoost">사용</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="over" class="card result hidden">
+    <div>50라운드 끝!</div>
+    <div class="big"><span id="finalScore">0</span>점</div>
+    <div class="rtier" id="finalTier"></div>
+    <div id="finalInfo"></div>
+    <button class="next" id="againBtn" style="grid-column:auto">다시 도전하기</button>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var TOTAL_ROUNDS = 50;
+  var CHANCES = [95, 92, 88, 84, 80, 76, 72, 68, 64, 60];   // 연속 n번째 도전 성공확률(%)
+  var GAINS   = [10, 15, 20, 30, 40, 55, 70, 90, 110, 140]; // 성공할 때 얻는 점수
+  var BOOST_BONUS = 15;
+  var PRICE_PROT = 30, PRICE_BOOST = 20;
+  var TIERS = [
+    { name: "브론즈", min: 0 },
+    { name: "실버", min: 200 },
+    { name: "골드", min: 600 },
+    { name: "플래티넘", min: 1200 },
+    { name: "다이아", min: 2000 },
+    { name: "마스터", min: 3200 }
+  ];
+
+  var s = {};
+
+  function $(id) { return document.getElementById(id); }
+
+  function chanceAt(step, boosted) {
+    var base = CHANCES[Math.min(step, CHANCES.length - 1)];
+    if (step >= CHANCES.length) base = CHANCES[CHANCES.length - 1];
+    return Math.min(99, base + (boosted ? BOOST_BONUS : 0));
+  }
+  function gainAt(step) {
+    if (step < GAINS.length) return GAINS[step];
+    return GAINS[GAINS.length - 1] + 30 * (step - GAINS.length + 1);
+  }
+  function tierOf(score) {
+    var t = TIERS[0];
+    for (var i = 0; i < TIERS.length; i++) if (score >= TIERS[i].min) t = TIERS[i];
+    return t;
+  }
+
+  function newGame() {
+    s = {
+      round: 1, total: 0, pot: 0, streak: 0,
+      prot: 1, boost: 1, boostOn: false,
+      phase: "play", bestStreak: 0
+    };
+    $("over").classList.add("hidden");
+    $("play").classList.remove("hidden");
+    setMsg("간다를 누르면 도전해요. 멈춘다를 누르면 점수를 저금해요.", "");
+    render();
+  }
+
+  function setMsg(text, cls) {
+    var m = $("msg");
+    m.textContent = text;
+    m.className = "msg" + (cls ? " " + cls : "");
+  }
+
+  function animate(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  function render() {
+    var playing = s.phase === "play";
+    var t = tierOf(s.total);
+    $("tier").textContent = t.name;
+    $("round").textContent = s.round;
+    $("total").textContent = s.total;
+    $("progress").style.width = ((s.round - (playing ? 1 : 0)) / TOTAL_ROUNDS * 100) + "%";
+
+    var idx = TIERS.indexOf(t);
+    if (idx < TIERS.length - 1) {
+      $("nextTier").textContent = TIERS[idx + 1].name + "까지 " + (TIERS[idx + 1].min - s.total) + "점 남았어요";
+    } else {
+      $("nextTier").textContent = "최고 티어예요!";
+    }
+
+    $("pot").textContent = s.pot;
+    $("streak").textContent = s.streak === 0 ? "첫 도전을 시작해 보세요" : s.streak + "연속 성공 중";
+
+    var ch = chanceAt(s.streak, s.boostOn);
+    $("chance").textContent = ch + "%";
+    $("chance").className = s.boostOn ? "chance-up" : "";
+    $("gain").textContent = "+" + gainAt(s.streak);
+
+    $("goBtn").classList.toggle("hidden", !playing);
+    $("stopBtn").classList.toggle("hidden", !playing);
+    $("nextBtn").classList.toggle("hidden", playing);
+    $("stopBtn").disabled = s.streak === 0;
+    $("nextBtn").textContent = s.round >= TOTAL_ROUNDS ? "결과 보기" : "다음 라운드";
+
+    // road
+    var road = $("road");
+    road.innerHTML = "";
+    for (var i = 0; i < 5; i++) {
+      var step = s.streak + i;
+      var d = document.createElement("div");
+      d.className = "step" + (i === 0 && playing ? " now" : "");
+      var b = document.createElement("b");
+      b.textContent = chanceAt(step, i === 0 && s.boostOn) + "%";
+      d.appendChild(b);
+      d.appendChild(document.createTextNode("+" + gainAt(step)));
+      road.appendChild(d);
+    }
+
+    // items
+    $("protOwn").textContent = "x" + s.prot;
+    $("boostOwn").textContent = "x" + s.boost + (s.boostOn ? " (켜짐)" : "");
+    $("buyProt").disabled = s.total < PRICE_PROT;
+    $("buyBoost").disabled = s.total < PRICE_BOOST;
+    $("useBoost").disabled = !playing || s.boost <= 0 || s.boostOn;
+  }
+
+  function go() {
+    if (s.phase !== "play") return;
+    var ch = chanceAt(s.streak, s.boostOn);
+    var gain = gainAt(s.streak);
+    s.boostOn = false;
+    if (Math.random() * 100 < ch) {
+      s.streak++;
+      s.pot += gain;
+      if (s.streak > s.bestStreak) s.bestStreak = s.streak;
+      setMsg("성공! +" + gain + "점", "win");
+      render();
+      animate($("pot"), "pop");
+    } else {
+      if (s.prot > 0) {
+        s.prot--;
+        s.total += s.pot;
+        setMsg("실패했지만 점수보호권으로 " + s.pot + "점을 지켰어요!", "save");
+      } else {
+        setMsg("앗, 실패! 이번 라운드 점수 " + s.pot + "점이 사라졌어요", "lose");
+        animate($("stage"), "shake");
+      }
+      s.phase = "roundEnd";
+      s.pot = 0;
+      s.streak = 0;
+      render();
+    }
+  }
+
+  function stop() {
+    if (s.phase !== "play" || s.streak === 0) return;
+    var saved = s.pot;
+    s.total += saved;
+    s.pot = 0;
+    s.streak = 0;
+    s.phase = "roundEnd";
+    setMsg(saved + "점을 저금했어요!", "win");
+    render();
+  }
+
+  function next() {
+    if (s.phase !== "roundEnd") return;
+    if (s.round >= TOTAL_ROUNDS) { finish(); return; }
+    s.round++;
+    s.phase = "play";
+    setMsg("새 라운드! 간다를 눌러 도전해요.", "");
+    render();
+  }
+
+  function finish() {
+    s.phase = "over";
+    $("play").classList.add("hidden");
+    $("over").classList.remove("hidden");
+    $("finalScore").textContent = s.total;
+    $("finalTier").textContent = tierOf(s.total).name + " 티어";
+    var best = null;
+    try {
+      best = parseInt(localStorage.getItem("gostop_best") || "0", 10) || 0;
+      if (s.total > best) { localStorage.setItem("gostop_best", String(s.total)); best = s.total; }
+    } catch (e) { best = null; }
+    var info = "최고 연속 성공 " + s.bestStreak + "번";
+    if (best !== null) info += " · 내 최고 기록 " + best + "점";
+    $("finalInfo").textContent = info;
+  }
+
+  function buyProt() {
+    if (s.phase === "over" || s.total < PRICE_PROT) return;
+    s.total -= PRICE_PROT; s.prot++;
+    setMsg("점수보호권을 샀어요!", "");
+    render();
+  }
+  function buyBoost() {
+    if (s.phase === "over" || s.total < PRICE_BOOST) return;
+    s.total -= PRICE_BOOST; s.boost++;
+    setMsg("확률상승권을 샀어요!", "");
+    render();
+  }
+  function useBoost() {
+    if (s.phase !== "play" || s.boost <= 0 || s.boostOn) return;
+    s.boost--; s.boostOn = true;
+    setMsg("확률상승권 사용! 다음 도전 확률이 올라가요", "win");
+    render();
+  }
+
+  $("goBtn").addEventListener("click", go);
+  $("stopBtn").addEventListener("click", stop);
+  $("nextBtn").addEventListener("click", next);
+  $("buyProt").addEventListener("click", buyProt);
+  $("buyBoost").addEventListener("click", buyBoost);
+  $("useBoost").addEventListener("click", useBoost);
+  $("againBtn").addEventListener("click", newGame);
+
+  newGame();
+})();
+</script>
+</body>
+</html>
